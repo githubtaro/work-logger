@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作業記録</title>
+<style>
+  :root {
+    --bg: #f4f3ef;
+    --card: #fff;
+    --border: #e2e0db;
+    --text: #2c2c2c;
+    --text-sub: #888;
+    --accent: #3a6b4c;
+    --accent-light: #e8f0eb;
+    --danger: #c62828;
+    --edu: #e65100; --edu-bg: #fff3e0;
+    --cam: #2a6cb6; --cam-bg: #e3f0ff;
+    --mill: #b67a2a; --mill-bg: #fff3e0;
+    --p3d: #2e7d32; --p3d-bg: #e8f5e9;
+    --check: #ad1457; --check-bg: #fce4ec;
+    --people: #7b1fa2; --people-bg: #f3e5f5;
+    --trouble: #c62828; --trouble-bg: #ffebee;
+    --office: #555; --office-bg: #e8e8e8;
+    --maint: #5d4037; --maint-bg: #efebe9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  button { -webkit-tap-highlight-color: rgba(0,0,0,0.1); touch-action: manipulation; }
+  body { font-family: 'Segoe UI', 'Meiryo', sans-serif; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+
+  .header { background: var(--accent); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+  .header h1 { font-size: 1rem; font-weight: 600; }
+  .clock { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .date-display { font-size: 0.8rem; opacity: 0.8; }
+
+  .tabs { display: flex; border-bottom: 2px solid var(--border); background: var(--card); position: sticky; top: 52px; z-index: 99; }
+  .tab { flex: 1; padding: 10px; text-align: center; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--text-sub); transition: all 0.15s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover { background: var(--accent-light); }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 16px; }
+
+  .category-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .cat-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px 8px; border: 2px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; transition: all 0.1s; font-size: 0.8rem; font-weight: 600; min-height: 72px; user-select: none; }
+  .cat-btn:hover { transform: scale(1.03); }
+  .cat-btn:active { transform: scale(0.97); }
+  .cat-btn .cat-icon { font-size: 1.4rem; }
+  .cat-btn[data-color="cam"] { border-color: var(--cam); color: var(--cam); background: var(--cam-bg); }
+  .cat-btn[data-color="mill"] { border-color: var(--mill); color: var(--mill); background: var(--mill-bg); }
+  .cat-btn[data-color="p3d"] { border-color: var(--p3d); color: var(--p3d); background: var(--p3d-bg); }
+  .cat-btn[data-color="check"] { border-color: var(--check); color: var(--check); background: var(--check-bg); }
+  .cat-btn[data-color="people"] { border-color: var(--people); color: var(--people); background: var(--people-bg); }
+  .cat-btn[data-color="trouble"] { border-color: var(--trouble); color: var(--trouble); background: var(--trouble-bg); }
+  .cat-btn[data-color="office"] { border-color: var(--office); color: var(--office); background: var(--office-bg); }
+  .cat-btn[data-color="maint"] { border-color: var(--maint); color: var(--maint); background: var(--maint-bg); }
+
+  .sub-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 200; justify-content: center; align-items: center; }
+  .sub-overlay.show { display: flex; }
+  .sub-panel { background: var(--card); border-radius: 12px; padding: 20px; min-width: 300px; max-width: 90vw; box-shadow: 0 8px 32px rgba(0,0,0,0.15); }
+  .sub-panel h3 { font-size: 0.95rem; margin-bottom: 12px; color: var(--accent); }
+  .sub-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .sub-btn { padding: 10px 18px; border: 2px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.1s; }
+  .sub-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .sub-btn:active { transform: scale(0.95); }
+  .sub-cancel { padding: 8px 16px; border: none; background: none; color: var(--text-sub); cursor: pointer; font-size: 0.8rem; }
+
+  .detail-bar { display: none; background: var(--card); border: 2px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; flex-direction: column; gap: 8px; animation: slideIn 0.15s ease; }
+  .detail-bar.show { display: flex; }
+  .detail-row { display: flex; align-items: center; gap: 8px; }
+  .detail-label { font-size: 0.75rem; color: var(--text-sub); min-width: 40px; font-weight: 600; }
+  .count-group { display: flex; align-items: center; gap: 4px; }
+  .count-btn { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); cursor: pointer; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .count-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .count-btn:active { transform: scale(0.9); }
+  .count-display { width: 36px; text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+  .edu-toggle { padding: 6px 14px; border: 2px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--text-sub); transition: all 0.15s; user-select: none; }
+  .edu-toggle.active { border-color: var(--edu); background: var(--edu-bg); color: var(--edu); }
+  .memo-input { flex: 1; border: 1px solid var(--border); border-radius: 4px; outline: none; font-size: 0.85rem; font-family: inherit; padding: 6px 8px; }
+  .memo-input:focus { border-color: var(--accent); }
+  .detail-actions { display: flex; gap: 6px; margin-left: auto; }
+  .detail-save { padding: 6px 16px; background: var(--accent); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+  .detail-save:hover { background: #2e5a3e; }
+  .detail-skip { padding: 6px 12px; background: none; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 0.75rem; color: var(--text-sub); }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .flash { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 8px 20px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; z-index: 300; animation: flashAnim 1.2s ease forwards; pointer-events: none; }
+  @keyframes flashAnim { 0% { opacity: 0; transform: translateX(-50%) translateY(-10px); } 15% { opacity: 1; transform: translateX(-50%) translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+  .log-section h2 { font-size: 0.9rem; color: var(--accent); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .log-count { font-size: 0.75rem; color: var(--text-sub); font-weight: 400; }
+  .log-entry { display: flex; gap: 6px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 0.8rem; align-items: center; flex-wrap: wrap; }
+  .log-entry:first-of-type { border-radius: 6px 6px 0 0; }
+  .log-entry:last-of-type { border-radius: 0 0 6px 6px; border-bottom: none; }
+  .log-entry:only-of-type { border-radius: 6px; }
+  .log-time { min-width: 46px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .log-sub { color: var(--text-sub); }
+  .log-memo { color: var(--text-sub); font-style: italic; }
+  .log-del { margin-left: auto; padding: 10px 14px; border: none; background: #f5f5f5; color: #999; cursor: pointer; font-size: 1.2rem; flex-shrink: 0; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 4px; -webkit-tap-highlight-color: rgba(0,0,0,0.1); touch-action: manipulation; }
+  .log-del:hover { color: var(--danger); background: #ffebee; }
+
+  /* Custom confirm dialog */
+  .confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 300; justify-content: center; align-items: center; }
+  .confirm-overlay.show { display: flex; }
+  .confirm-box { background: var(--card); border-radius: 12px; padding: 20px; min-width: 280px; max-width: 90vw; box-shadow: 0 8px 32px rgba(0,0,0,0.15); text-align: center; }
+  .confirm-msg { font-size: 0.9rem; margin-bottom: 16px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: center; }
+  .confirm-yes { padding: 10px 24px; background: var(--danger); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; min-width: 44px; min-height: 44px; }
+  .confirm-no { padding: 10px 24px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; min-width: 44px; min-height: 44px; }
+  .log-empty { text-align: center; padding: 40px; color: var(--text-sub); font-size: 0.85rem; }
+  .tag { display: inline-block; font-size: 0.6rem; padding: 1px 6px; border-radius: 3px; font-weight: 600; margin-right: 4px; }
+  .tag-count { display: inline-block; font-size: 0.7rem; font-weight: 700; color: var(--accent); margin-right: 4px; }
+  .tag-edu { display: inline-block; font-size: 0.55rem; padding: 1px 5px; border-radius: 3px; font-weight: 700; background: var(--edu-bg); color: var(--edu); margin-right: 4px; }
+
+  .report-header { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .stat-card { background: var(--card); border-radius: 8px; padding: 12px; border-left: 3px solid var(--accent); }
+  .stat-card .label { font-size: 0.7rem; color: var(--text-sub); }
+  .stat-card .value { font-size: 1.1rem; font-weight: 700; }
+  .time-block { margin-bottom: 12px; }
+  .time-block-header { background: var(--accent); color: #fff; padding: 7px 12px; border-radius: 6px 6px 0 0; font-size: 0.8rem; font-weight: 600; }
+  .time-row { display: flex; gap: 8px; padding: 6px 12px; background: var(--card); border-bottom: 1px solid #eee; font-size: 0.78rem; align-items: center; }
+  .time-row:last-child { border-radius: 0 0 6px 6px; border-bottom: none; }
+  .time-row .t { min-width: 44px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+  .bar-container { margin-bottom: 6px; }
+  .bar-label { font-size: 0.75rem; margin-bottom: 2px; }
+  .bar-track { background: #e0e0e0; border-radius: 4px; height: 14px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; font-size: 0.58rem; color: #fff; text-align: right; padding-right: 4px; line-height: 14px; min-width: 24px; }
+
+  .date-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .date-nav button { padding: 6px 14px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); cursor: pointer; font-size: 0.8rem; }
+  .date-nav button:hover { background: var(--accent-light); }
+  .date-nav input[type="date"] { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.8rem; font-family: inherit; }
+
+  .export-bar { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .export-btn { padding: 8px 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+  .export-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .export-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .export-btn.primary:hover { background: #2e5a3e; }
+
+  .settings-section { background: var(--card); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .settings-section h3 { font-size: 0.9rem; margin-bottom: 12px; color: var(--accent); }
+  .cat-edit-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+  .cat-edit-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>作業記録</h1>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+  <div class="clock" id="clock"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="input" onclick="switchTab('input')">記録</div>
+  <div class="tab" data-tab="report" onclick="switchTab('report')">日報</div>
+  <div class="tab" data-tab="settings" onclick="switchTab('settings')">設定</div>
+</div>
+
+<div class="container">
+  <div id="tab-input">
+    <div class="category-grid" id="catGrid"></div>
+
+    <div class="detail-bar" id="detailBar">
+      <div class="detail-row">
+        <span class="detail-label">件数</span>
+        <div class="count-group">
+          <button class="count-btn" onclick="changeCount(-1)">−</button>
+          <span class="count-display" id="countDisplay">1</span>
+          <button class="count-btn" onclick="changeCount(1)">+</button>
+        </div>
+        <button class="edu-toggle" id="eduToggle" onclick="toggleEdu()">🎓 教育</button>
+        <div class="detail-actions">
+          <button class="detail-save" onclick="saveDetail()">記録</button>
+          <button class="detail-skip" onclick="skipDetail()">即記録</button>
+        </div>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">メモ</span>
+        <input type="text" class="memo-input" id="memoInput" placeholder="任意メモ（Enterで保存）">
+      </div>
+    </div>
+
+    <div class="log-section">
+      <h2>本日の記録 <span class="log-count" id="logCount"></span></h2>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <div id="tab-report" style="display:none;">
+    <div class="date-nav">
+      <button onclick="navDate(-1)">◀ 前日</button>
+      <input type="date" id="reportDate" onchange="renderReport()">
+      <button onclick="navDate(1)">翌日 ▶</button>
+      <button onclick="navDate(0)">今日</button>
+    </div>
+    <div id="reportContent"></div>
+    <div class="export-bar">
+      <button class="export-btn primary" onclick="exportJSON()">JSONエクスポート</button>
+      <button class="export-btn" onclick="exportCSV()">CSVエクスポート</button>
+      <button class="export-btn" onclick="importJSON()">JSONインポート</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+  </div>
+
+  <div id="tab-settings" style="display:none;">
+    <div class="settings-section">
+      <h3>カテゴリ管理</h3>
+      <p style="font-size:0.75rem;color:var(--text-sub);margin-bottom:12px;">カテゴリはHTMLファイル内のJavaScriptを編集して変更できます。</p>
+      <div id="catSettingsList"></div>
+    </div>
+    <div class="settings-section">
+      <h3>データ管理</h3>
+      <button class="export-btn" onclick="clearToday()" style="border-color:var(--danger);color:var(--danger);">本日のデータを削除</button>
+      <button class="export-btn" onclick="clearAll()" style="border-color:var(--danger);color:var(--danger);margin-left:8px;">全データを削除</button>
+    </div>
+    <div class="settings-section">
+      <h3>使い方</h3>
+      <div style="font-size:0.82rem;line-height:1.7;">
+        <b>1.</b> カテゴリボタンをクリック → 現在時刻で即記録<br>
+        <b>2.</b> サブカテゴリがある場合は選択画面が出る<br>
+        <b>3.</b> 記録前に「件数」「教育タグ」「メモ」を設定可能<br>
+        <b>4.</b> 「記録」で件数等を反映して保存。「即記録」で件数1・メモなしで即保存<br>
+        <b>5.</b> 教育タグ：誰かに教えながらの作業時にON<br>
+        <b>6.</b> 「日報」タブで1日の作業をタイムライン形式で確認<br>
+        <b>7.</b> キーボード：数字キー1〜8でカテゴリ直接選択
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sub-overlay" id="subOverlay">
+  <div class="sub-panel">
+    <h3 id="subTitle"></h3>
+    <div class="sub-buttons" id="subButtons"></div>
+    <button class="sub-cancel" onclick="closeSub()">キャンセル</button>
+  </div>
+</div>
+
+<div id="flashContainer"></div>
+
+<!-- Custom confirm dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button class="confirm-no" id="confirmNo">キャンセル</button>
+      <button class="confirm-yes" id="confirmYes">削除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { id: 'nest',    name: 'ネスト',      icon: '📐', color: 'cam',     subs: ['単冠', 'ブリッジ', 'インレー', 'その他'] },
+  { id: 'mill',    name: '加工',        icon: '⚙️', color: 'mill',    subs: ['セット', '回収', 'ディスク交換'] },
+  { id: '3dp',     name: '3Dプリンター', icon: '🖨️', color: 'p3d',     subs: ['データ準備', 'データ転送', 'サポート外し', '洗浄・回収'] },
+  { id: 'check',   name: '検品',        icon: '✅', color: 'check',   subs: [] },
+  { id: 'people',  name: '対人',        icon: '💬', color: 'people',  subs: ['オーナー', '技工士', 'ジム', '東京', 'お客様'] },
+  { id: 'trouble', name: 'トラブル',    icon: '⚠️', color: 'trouble', subs: ['マシン', 'ソフトウェア'] },
+  { id: 'office',  name: '事務・IT',    icon: '📋', color: 'office',  subs: [] },
+  { id: 'maint',   name: '保守',        icon: '🔧', color: 'maint',   subs: ['日常', '週メンテ', '月メンテ'] },
+];
+
+const COLOR_MAP = {
+  cam:     { fg: '#2a6cb6', bg: '#e3f0ff' },
+  mill:    { fg: '#b67a2a', bg: '#fff3e0' },
+  p3d:     { fg: '#2e7d32', bg: '#e8f5e9' },
+  check:   { fg: '#ad1457', bg: '#fce4ec' },
+  people:  { fg: '#7b1fa2', bg: '#f3e5f5' },
+  trouble: { fg: '#c62828', bg: '#ffebee' },
+  office:  { fg: '#555',    bg: '#e8e8e8' },
+  maint:   { fg: '#5d4037', bg: '#efebe9' },
+};
+
+let currentCount = 1;
+let currentEdu = false;
+const STORAGE_KEY = 'work_log_';
+
+function todayKey() { return STORAGE_KEY + getDateStr(new Date()); }
+function getDateStr(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function getTimeStr(d) { return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function loadEntries(dateStr) { try { return JSON.parse(localStorage.getItem(STORAGE_KEY + dateStr)) || []; } catch { return []; } }
+function saveEntries(dateStr, entries) { localStorage.setItem(STORAGE_KEY + dateStr, JSON.stringify(entries)); }
+function todayEntries() { return loadEntries(getDateStr(new Date())); }
+function saveTodayEntries(entries) { saveEntries(getDateStr(new Date()), entries); }
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = getTimeStr(now) + ':' + String(now.getSeconds()).padStart(2,'0');
+  const days = ['日','月','火','水','木','金','土'];
+  document.getElementById('dateDisplay').textContent = now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate() + '（' + days[now.getDay()] + '）';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['input','report','settings'].forEach(t => { document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none'; });
+  if (tab === 'report') { document.getElementById('reportDate').value = getDateStr(new Date()); renderReport(); }
+  if (tab === 'settings') renderSettings();
+}
+
+function renderCatGrid() {
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('div');
+    btn.className = 'cat-btn';
+    btn.setAttribute('data-color', cat.color);
+    btn.innerHTML = `<span class="cat-icon">${cat.icon}</span>${cat.name}`;
+    btn.onclick = () => onCatClick(cat);
+    grid.appendChild(btn);
+  });
+}
+
+function onCatClick(cat) {
+  if (cat.subs && cat.subs.length > 0) showSub(cat);
+  else recordEntry(cat.id, cat.name, '', cat.color);
+}
+
+function showSub(cat) {
+  document.getElementById('subTitle').textContent = cat.name + ' - 詳細を選択';
+  const container = document.getElementById('subButtons');
+  container.innerHTML = '';
+  const noneBtn = document.createElement('button');
+  noneBtn.className = 'sub-btn';
+  noneBtn.textContent = '指定なし';
+  noneBtn.onclick = () => { closeSub(); recordEntry(cat.id, cat.name, '', cat.color); };
+  container.appendChild(noneBtn);
+  cat.subs.forEach(sub => {
+    const btn = document.createElement('button');
+    btn.className = 'sub-btn';
+    btn.textContent = sub;
+    btn.onclick = () => { closeSub(); recordEntry(cat.id, cat.name, sub, cat.color); };
+    container.appendChild(btn);
+  });
+  document.getElementById('subOverlay').classList.add('show');
+}
+
+function closeSub() { document.getElementById('subOverlay').classList.remove('show'); }
+document.getElementById('subOverlay').addEventListener('click', function(e) { if (e.target === this) closeSub(); });
+
+function recordEntry(catId, catName, sub, color) {
+  // Auto-save previous pending entry if exists
+  if (pendingEntry) {
+    const entries = todayEntries();
+    entries.push(pendingEntry);
+    saveTodayEntries(entries);
+    renderLog();
+  }
+
+  const now = new Date();
+  pendingEntry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    time: getTimeStr(now),
+    timestamp: now.toISOString(),
+    category: catName,
+    categoryId: catId,
+    subcategory: sub,
+    color: color,
+    count: 1,
+    teaching: false,
+    memo: ''
+  };
+  showDetailBar(catName, sub);
+}
+
+// Detail bar
+let pendingEntry = null;
+
+function showDetailBar(catName, sub) {
+  currentCount = 1;
+  currentEdu = false;
+  document.getElementById('countDisplay').textContent = '1';
+  document.getElementById('eduToggle').classList.remove('active');
+  document.getElementById('memoInput').value = '';
+  document.getElementById('detailBar').classList.add('show');
+  document.getElementById('memoInput').focus();
+}
+
+function hideDetailBar() {
+  document.getElementById('detailBar').classList.remove('show');
+  pendingEntry = null;
+}
+
+function changeCount(delta) {
+  currentCount = Math.max(1, currentCount + delta);
+  document.getElementById('countDisplay').textContent = currentCount;
+}
+
+function toggleEdu() {
+  currentEdu = !currentEdu;
+  document.getElementById('eduToggle').classList.toggle('active', currentEdu);
+}
+
+function saveDetail() {
+  if (!pendingEntry) return;
+  const memo = document.getElementById('memoInput').value.trim();
+  pendingEntry.count = currentCount;
+  pendingEntry.teaching = currentEdu;
+  if (memo) pendingEntry.memo = memo;
+
+  const entries = todayEntries();
+  entries.push(pendingEntry);
+  saveTodayEntries(entries);
+
+  flash(pendingEntry.time + ' ' + pendingEntry.category + (pendingEntry.subcategory ? ' / ' + pendingEntry.subcategory : '') + (currentCount > 1 ? ' ×' + currentCount : '') + ' ✓');
+  hideDetailBar();
+  renderLog();
+}
+
+function skipDetail() {
+  if (!pendingEntry) { hideDetailBar(); return; }
+  const entries = todayEntries();
+  entries.push(pendingEntry);
+  saveTodayEntries(entries);
+
+  flash(pendingEntry.time + ' ' + pendingEntry.category + (pendingEntry.subcategory ? ' / ' + pendingEntry.subcategory : '') + ' ✓');
+  hideDetailBar();
+  renderLog();
+}
+
+document.getElementById('memoInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') saveDetail();
+  if (e.key === 'Escape') skipDetail();
+});
+
+function flash(msg) {
+  const container = document.getElementById('flashContainer');
+  const el = document.createElement('div');
+  el.className = 'flash';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+// Today's log
+function renderLog() {
+  const entries = todayEntries();
+  const list = document.getElementById('logList');
+  const totalItems = entries.reduce((sum, e) => sum + (e.count || 1), 0);
+  document.getElementById('logCount').textContent = entries.length + '件（作業数: ' + totalItems + '）';
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="log-empty">カテゴリボタンをクリックして記録を開始</div>';
+    return;
+  }
+
+  list.innerHTML = entries.slice().reverse().map(e => {
+    const c = COLOR_MAP[e.color] || { fg: '#555', bg: '#eee' };
+    const cnt = e.count || 1;
+    return `<div class="log-entry">
+      <span class="log-time">${e.time}</span>
+      <span class="tag" style="background:${c.bg};color:${c.fg}">${e.category}</span>
+      ${cnt > 1 ? `<span class="tag-count">×${cnt}</span>` : ''}
+      ${e.subcategory ? `<span class="log-sub">${e.subcategory}</span>` : ''}
+      ${e.teaching ? '<span class="tag-edu">🎓教育</span>' : ''}
+      ${e.memo ? `<span class="log-memo">📝 ${e.memo}</span>` : ''}
+      <button class="log-del" data-del-id="${e.id}" onclick="deleteEntry('${e.id}')" title="削除">×</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteEntry(id) {
+  customConfirm('この記録を削除しますか？', function() {
+    const entries = todayEntries().filter(e => e.id !== id);
+    saveTodayEntries(entries);
+    renderLog();
+  });
+}
+
+// Custom confirm dialog (replaces native confirm() which is blocked in sandboxed iframes)
+function customConfirm(msg, onYes) {
+  document.getElementById('confirmMsg').textContent = msg;
+  const overlay = document.getElementById('confirmOverlay');
+  overlay.classList.add('show');
+
+  const yesBtn = document.getElementById('confirmYes');
+  const noBtn = document.getElementById('confirmNo');
+
+  function cleanup() {
+    overlay.classList.remove('show');
+    yesBtn.replaceWith(yesBtn.cloneNode(true));
+    noBtn.replaceWith(noBtn.cloneNode(true));
+  }
+
+  document.getElementById('confirmYes').addEventListener('click', function() {
+    cleanup();
+    onYes();
+  });
+  document.getElementById('confirmNo').addEventListener('click', function() {
+    cleanup();
+  });
+}
+
+// Report
+function navDate(offset) {
+  const input = document.getElementById('reportDate');
+  if (offset === 0) { input.value = getDateStr(new Date()); }
+  else { const d = new Date(input.value + 'T00:00:00'); d.setDate(d.getDate() + offset); input.value = getDateStr(d); }
+  renderReport();
+}
+
+function renderReport() {
+  const dateStr = document.getElementById('reportDate').value;
+  const entries = loadEntries(dateStr);
+  const container = document.getElementById('reportContent');
+
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="log-empty">この日の記録はありません</div>';
+    return;
+  }
+
+  const catCounts = {};
+  CATEGORIES.forEach(c => catCounts[c.name] = 0);
+  let totalItems = 0, teachingCount = 0;
+  entries.forEach(e => {
+    const cnt = e.count || 1;
+    catCounts[e.category] = (catCounts[e.category] || 0) + cnt;
+    totalItems += cnt;
+    if (e.teaching) teachingCount += cnt;
+  });
+
+  const firstTime = entries[0].time;
+  const lastTime = entries[entries.length - 1].time;
+
+  const hourBlocks = {};
+  entries.forEach(e => {
+    const hour = parseInt(e.time.split(':')[0]);
+    if (!hourBlocks[hour]) hourBlocks[hour] = [];
+    hourBlocks[hour].push(e);
+  });
+  const sortedHours = Object.keys(hourBlocks).map(Number).sort((a,b) => a - b);
+
+  let html = '<div class="report-header">';
+  html += `<div class="stat-card"><div class="label">総作業数</div><div class="value">${totalItems}件</div></div>`;
+  html += `<div class="stat-card"><div class="label">稼働時間</div><div class="value">${firstTime} 〜 ${lastTime}</div></div>`;
+  html += `<div class="stat-card"><div class="label">タスク切替</div><div class="value">${entries.length}回</div></div>`;
+  if (teachingCount > 0) {
+    html += `<div class="stat-card" style="border-left-color:#e65100"><div class="label">🎓 教育込み作業</div><div class="value">${teachingCount}件</div></div>`;
+  }
+
+  const nestEntries = entries.filter(e => e.categoryId === 'nest');
+  if (nestEntries.length > 0) {
+    const nestSubs = {};
+    nestEntries.forEach(e => { const k = e.subcategory || '指定なし'; nestSubs[k] = (nestSubs[k] || 0) + (e.count || 1); });
+    const nestDetail = Object.entries(nestSubs).map(([k,v]) => k + ':' + v).join(' / ');
+    const nestTotal = nestEntries.reduce((s, e) => s + (e.count || 1), 0);
+    html += `<div class="stat-card"><div class="label">ネスト内訳（計${nestTotal}件）</div><div class="value" style="font-size:0.85rem">${nestDetail}</div></div>`;
+  }
+  html += '</div>';
+
+  const sorted = Object.entries(catCounts).filter(([,v]) => v > 0).sort((a,b) => b[1] - a[1]);
+  html += '<div style="margin-bottom:16px">';
+  sorted.forEach(([name, count]) => {
+    const cat = CATEGORIES.find(c => c.name === name);
+    const c = cat ? COLOR_MAP[cat.color] : { fg: '#555' };
+    const pct = Math.round(count / totalItems * 100);
+    html += `<div class="bar-container"><div class="bar-label">${name}（${count}件）</div>`;
+    html += `<div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct,8)}%;background:${c.fg}">${pct}%</div></div></div>`;
+  });
+  html += '</div>';
+
+  sortedHours.forEach(hour => {
+    const block = hourBlocks[hour];
+    const blockItems = block.reduce((s, e) => s + (e.count || 1), 0);
+    html += '<div class="time-block">';
+    html += `<div class="time-block-header">${hour}:00〜${hour+1}:00（${blockItems}件）</div>`;
+    block.forEach(e => {
+      const c = COLOR_MAP[e.color] || { fg: '#555', bg: '#eee' };
+      const cnt = e.count || 1;
+      html += `<div class="time-row"><span class="t">${e.time}</span><span>`;
+      html += `<span class="tag" style="background:${c.bg};color:${c.fg}">${e.category}</span>`;
+      if (cnt > 1) html += `<span style="font-weight:700;color:var(--accent);font-size:0.75rem">×${cnt}</span> `;
+      if (e.subcategory) html += ` ${e.subcategory}`;
+      if (e.teaching) html += ` <span class="tag-edu">🎓教育</span>`;
+      if (e.memo) html += ` <span style="color:var(--text-sub);font-style:italic">📝 ${e.memo}</span>`;
+      html += '</span></div>';
+    });
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+// Export / Import
+function getAllData() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith(STORAGE_KEY)) data[key.replace(STORAGE_KEY, '')] = JSON.parse(localStorage.getItem(key));
+  }
+  return data;
+}
+
+function exportJSON() {
+  const data = getAllData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = '作業記録_' + getDateStr(new Date()) + '.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const data = getAllData();
+  let csv = '日付,時間,カテゴリ,サブカテゴリ,件数,教育,メモ\n';
+  Object.entries(data).sort().forEach(([date, entries]) => {
+    entries.forEach(e => {
+      csv += `${date},${e.time},${e.category},${e.subcategory || ''},${e.count || 1},${e.teaching ? 'あり' : ''},${(e.memo || '').replace(/,/g, '，')}\n`;
+    });
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = '作業記録_' + getDateStr(new Date()) + '.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON() { document.getElementById('importFile').click(); }
+
+function handleImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      let count = 0;
+      Object.entries(data).forEach(([date, entries]) => {
+        if (Array.isArray(entries)) {
+          const existing = loadEntries(date);
+          const existingIds = new Set(existing.map(e => e.id));
+          const newEntries = entries.filter(e => !existingIds.has(e.id));
+          if (newEntries.length > 0) { saveEntries(date, [...existing, ...newEntries]); count += newEntries.length; }
+        }
+      });
+      alert(`${count}件のデータをインポートしました`);
+      renderLog();
+    } catch { alert('JSONファイルの読み込みに失敗しました'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function renderSettings() {
+  const list = document.getElementById('catSettingsList');
+  list.innerHTML = CATEGORIES.map(cat => {
+    const c = COLOR_MAP[cat.color];
+    return `<div class="cat-edit-row">
+      <span style="font-size:1.1rem">${cat.icon}</span>
+      <span class="tag" style="background:${c.bg};color:${c.fg}">${cat.name}</span>
+      <span style="color:var(--text-sub);font-size:0.75rem;">${cat.subs.length > 0 ? 'サブ: ' + cat.subs.join(', ') : 'サブカテゴリなし'}</span>
+    </div>`;
+  }).join('');
+}
+
+function clearToday() {
+  customConfirm('本日のデータを削除しますか？', function() {
+    localStorage.removeItem(todayKey()); renderLog(); flash('本日のデータを削除しました');
+  });
+}
+
+function clearAll() {
+  customConfirm('全データを削除しますか？この操作は取り消せません。', function() {
+    customConfirm('本当に削除しますか？', function() {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) { if (localStorage.key(i).startsWith(STORAGE_KEY)) keys.push(localStorage.key(i)); }
+      keys.forEach(k => localStorage.removeItem(k)); renderLog(); flash('全データを削除しました');
+    });
+  });
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT') return;
+  const num = parseInt(e.key);
+  if (num >= 1 && num <= CATEGORIES.length) onCatClick(CATEGORIES[num - 1]);
+});
+
+renderCatGrid();
+renderLog();
+</script>
+</body>
+</html>
