@@ -23,6 +23,7 @@
     --trouble: #c62828; --trouble-bg: #ffebee;
     --office: #555; --office-bg: #e8e8e8;
     --maint: #5d4037; --maint-bg: #efebe9;
+    --brk: #00796b; --brk-bg: #e0f2f1;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   button { -webkit-tap-highlight-color: rgba(0,0,0,0.1); touch-action: manipulation; }
@@ -53,13 +54,14 @@
   .cat-btn[data-color="trouble"] { border-color: var(--trouble); color: var(--trouble); background: var(--trouble-bg); }
   .cat-btn[data-color="office"] { border-color: var(--office); color: var(--office); background: var(--office-bg); }
   .cat-btn[data-color="maint"] { border-color: var(--maint); color: var(--maint); background: var(--maint-bg); }
+  .cat-btn[data-color="brk"] { border-color: var(--brk); color: var(--brk); background: var(--brk-bg); }
 
   .sub-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 200; justify-content: center; align-items: center; }
   .sub-overlay.show { display: flex; }
   .sub-panel { background: var(--card); border-radius: 12px; padding: 20px; min-width: 300px; max-width: 90vw; box-shadow: 0 8px 32px rgba(0,0,0,0.15); }
   .sub-panel h3 { font-size: 0.95rem; margin-bottom: 12px; color: var(--accent); }
   .sub-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .sub-btn { padding: 10px 18px; border: 2px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.1s; }
+  .sub-btn { padding: 12px 20px; border: 2px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.1s; -webkit-tap-highlight-color: rgba(0,0,0,0.1); touch-action: manipulation; min-height: 44px; }
   .sub-btn:hover { background: var(--accent-light); border-color: var(--accent); }
   .sub-btn:active { transform: scale(0.95); }
   .sub-cancel { padding: 8px 16px; border: none; background: none; color: var(--text-sub); cursor: pointer; font-size: 0.8rem; }
@@ -75,6 +77,8 @@
   .count-display { width: 36px; text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
   .edu-toggle { padding: 6px 14px; border: 2px solid var(--border); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--text-sub); transition: all 0.15s; user-select: none; }
   .edu-toggle.active { border-color: var(--edu); background: var(--edu-bg); color: var(--edu); }
+  .count-toggle { padding: 6px 10px; border: 1px dashed var(--border); border-radius: 6px; background: none; cursor: pointer; font-size: 0.75rem; color: var(--text-sub); touch-action: manipulation; }
+  .count-toggle.active { border-style: solid; color: var(--accent); border-color: var(--accent); }
   .memo-input { flex: 1; border: 1px solid var(--border); border-radius: 4px; outline: none; font-size: 0.85rem; font-family: inherit; padding: 6px 8px; }
   .memo-input:focus { border-color: var(--accent); }
   .detail-actions { display: flex; gap: 6px; margin-left: auto; }
@@ -165,13 +169,13 @@
 
     <div class="detail-bar" id="detailBar">
       <div class="detail-row">
-        <span class="detail-label">件数</span>
-        <div class="count-group">
+        <button class="edu-toggle" id="eduToggle" onclick="toggleEdu()">🎓 教育</button>
+        <button class="count-toggle" id="countToggle" onclick="toggleCountGroup()">件数 ▶</button>
+        <div class="count-group" id="countGroup" style="display:none;">
           <button class="count-btn" onclick="changeCount(-1)">−</button>
           <span class="count-display" id="countDisplay">1</span>
           <button class="count-btn" onclick="changeCount(1)">+</button>
         </div>
-        <button class="edu-toggle" id="eduToggle" onclick="toggleEdu()">🎓 教育</button>
         <div class="detail-actions">
           <button class="detail-save" onclick="saveDetail()">記録</button>
           <button class="detail-skip" onclick="skipDetail()">即記録</button>
@@ -262,6 +266,7 @@ const CATEGORIES = [
   { id: 'trouble', name: 'トラブル',    icon: '⚠️', color: 'trouble', subs: ['マシン', 'ソフトウェア'] },
   { id: 'office',  name: '事務・IT',    icon: '📋', color: 'office',  subs: [] },
   { id: 'maint',   name: '保守',        icon: '🔧', color: 'maint',   subs: ['日常', '週メンテ', '月メンテ'] },
+  { id: 'break',   name: '休憩',        icon: '☕', color: 'brk',     subs: [] },
 ];
 
 const COLOR_MAP = {
@@ -273,6 +278,7 @@ const COLOR_MAP = {
   trouble: { fg: '#c62828', bg: '#ffebee' },
   office:  { fg: '#555',    bg: '#e8e8e8' },
   maint:   { fg: '#5d4037', bg: '#efebe9' },
+  brk:     { fg: '#00796b', bg: '#e0f2f1' },
 };
 
 let currentCount = 1;
@@ -324,19 +330,13 @@ function onCatClick(cat) {
 function showSub(cat) {
   document.getElementById('subTitle').textContent = cat.name + ' - 詳細を選択';
   const container = document.getElementById('subButtons');
-  container.innerHTML = '';
-  const noneBtn = document.createElement('button');
-  noneBtn.className = 'sub-btn';
-  noneBtn.textContent = '指定なし';
-  noneBtn.onclick = () => { closeSub(); recordEntry(cat.id, cat.name, '', cat.color); };
-  container.appendChild(noneBtn);
+
+  let html = `<button class="sub-btn" onclick="closeSub(); recordEntry('${cat.id}', '${cat.name}', '', '${cat.color}')">指定なし</button>`;
   cat.subs.forEach(sub => {
-    const btn = document.createElement('button');
-    btn.className = 'sub-btn';
-    btn.textContent = sub;
-    btn.onclick = () => { closeSub(); recordEntry(cat.id, cat.name, sub, cat.color); };
-    container.appendChild(btn);
+    html += `<button class="sub-btn" onclick="closeSub(); recordEntry('${cat.id}', '${cat.name}', '${sub}', '${cat.color}')">${sub}</button>`;
   });
+  container.innerHTML = html;
+
   document.getElementById('subOverlay').classList.add('show');
 }
 
@@ -375,6 +375,9 @@ function showDetailBar(catName, sub) {
   currentCount = 1;
   currentEdu = false;
   document.getElementById('countDisplay').textContent = '1';
+  document.getElementById('countGroup').style.display = 'none';
+  document.getElementById('countToggle').textContent = '件数 ▶';
+  document.getElementById('countToggle').classList.remove('active');
   document.getElementById('eduToggle').classList.remove('active');
   document.getElementById('memoInput').value = '';
   document.getElementById('detailBar').classList.add('show');
@@ -384,6 +387,22 @@ function showDetailBar(catName, sub) {
 function hideDetailBar() {
   document.getElementById('detailBar').classList.remove('show');
   pendingEntry = null;
+}
+
+function toggleCountGroup() {
+  const group = document.getElementById('countGroup');
+  const btn = document.getElementById('countToggle');
+  if (group.style.display === 'none') {
+    group.style.display = 'flex';
+    btn.textContent = '件数 ▼';
+    btn.classList.add('active');
+  } else {
+    group.style.display = 'none';
+    btn.textContent = '件数 ▶';
+    btn.classList.remove('active');
+    currentCount = 1;
+    document.getElementById('countDisplay').textContent = '1';
+  }
 }
 
 function changeCount(delta) {
